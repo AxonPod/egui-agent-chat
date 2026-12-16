@@ -41,12 +41,14 @@ impl AppMenu {
             let menu = build(settings).expect("menu items are valid");
             menu.init_for_nsapp();
             let ctx = ctx.clone();
-            muda::MenuEvent::set_event_handler(Some(move |event: muda::MenuEvent| {
-                if let Some(command) = command_of(event.id.as_ref()) {
-                    let _ = tx.send(command);
-                    ctx.request_repaint();
-                }
-            }));
+            muda::MenuEvent::set_event_handler(Some(std::sync::Arc::new(
+                move |event: muda::MenuEvent| {
+                    if let Some(command) = command_of(event.id.as_ref()) {
+                        let _ = tx.send(command);
+                        ctx.request_repaint();
+                    }
+                },
+            )));
             Self {
                 _menu: menu,
                 commands,

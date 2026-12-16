@@ -53,7 +53,24 @@ prints the icon's *name*, not its glyph, so go through `char::from`. The mapping
 | `WRENCH`         | `Icon::Wrench`         |
 | `X`              | `Icon::X`              |
 
-### 3. The new `icons` feature (optional)
+### 3. egui 0.38
+
+0.8 uses egui 0.38, so your `egui`, `eframe` and `egui_extras` dependencies must move to
+the same line:
+
+```toml
+# 0.7
+egui = "0.37"
+eframe = "0.37"
+# 0.8
+egui = "0.38"
+eframe = "0.38"
+```
+
+The only API change the widget needed was `visuals().code_bg_color` becoming
+`visuals().code.bg_color`; your own code may need more.
+
+### 4. The new `icons` feature (optional)
 
 `icons` is on by default. With it off, the widget draws plain text instead of icons and
 `lucide-icons` is not compiled into your app at all:

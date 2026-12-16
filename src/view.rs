@@ -719,7 +719,7 @@ fn json_scalar(ui: &mut Ui, value: &Value) {
 
 fn code(ui: &mut Ui, text: &str) {
     Frame::new()
-        .fill(ui.visuals().code_bg_color)
+        .fill(ui.visuals().code.bg_color)
         .corner_radius(CornerRadius::same(4))
         .inner_margin(Margin::same(6))
         .show(ui, |ui| {

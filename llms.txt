@@ -48,10 +48,10 @@ Key facts for integrating:
 [dependencies]
 agentai = "0.7.5"
 egui-agent-chat = "0.7"          # features `tokio`, `driver` and `icons` are on by default
-egui = "0.37"
-eframe = "0.37"                  # or any other egui integration
+egui = "0.38"
+eframe = "0.38"                  # or any other egui integration
 tokio = { version = "1", features = ["rt-multi-thread"] }
-egui_extras = { version = "0.37", features = ["all_loaders"] }  # to draw images
+egui_extras = { version = "0.38", features = ["all_loaders"] }  # to draw images
 ```
 
 ## Minimal integration (eframe + tokio)
