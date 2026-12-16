@@ -411,7 +411,7 @@ icons and `lucide-icons` is not in your dependency graph at all.
 The host installs the icon font once at startup:
 
 ```rust
-egui_agent_chat::icons::install(ctx); // e.g. in eframe's creation closure; a no-op with the feature off
+egui_agent_chat::ChatPanel::setup(ctx); // e.g. in eframe's creation closure; a no-op with the feature off
 ```
 
 To draw the same icons in your own widgets, depend on `lucide-icons` and mix the glyph into

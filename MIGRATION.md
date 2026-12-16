@@ -7,16 +7,16 @@ bundled font, and moves the font's installation to your app.
 
 ### 1. Install the icon font once at startup
 
-The panel no longer installs the font on its first frame. Call `install` once when your app
+The panel no longer installs the font on its first frame. Call `setup` once when your app
 starts, e.g. as the first line of eframe's creation closure:
 
 ```rust
-egui_agent_chat::icons::install(&cc.egui_ctx);
+egui_agent_chat::ChatPanel::setup(&cc.egui_ctx);
 ```
 
 It is a no-op with the `icons` feature off, and adding the font twice is harmless. Without
 the call, the icons render as tofu boxes. In `egui_kittest` harnesses, install it with
-`.with_context_setup(egui_agent_chat::icons::install)` on the builder: it must run before the
+`.with_context_setup(egui_agent_chat::ChatPanel::setup)` on the builder: it must run before the
 harness's first frame, which `build_ui_state` renders during construction.
 
 ### 2. Use `lucide_icons::Icon` instead of the constants

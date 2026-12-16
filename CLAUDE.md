@@ -104,8 +104,8 @@ documented only here, not in `README.md`, which is for users of the crate.
 - **Icons**: the icons come from the `lucide-icons` crate, behind the `icons` feature (on by
   default); with it off the crate is not compiled and the widget draws plain text. Call sites
   use `lucide_icons::Icon` with `char::from` in `#[cfg(feature = "icons")]` branches and plain
-  text otherwise — no helpers. The host installs the font once at startup with
-  `icons::install(ctx)`; the panel does not install anything.
+  text otherwise — no helpers. The host runs the chat's one-time initialization with
+  `ChatPanel::setup(ctx)`, which installs the font; the panel installs nothing itself.
 
 ## Tests
 
@@ -114,7 +114,7 @@ documented only here, not in `README.md`, which is for users of the crate.
   `Stop` with `turn_stopped`, so a sent message stays running (it shows after one more frame,
   `send_steps`). Query widgets by their accessibility labels; icon-only buttons need an
   explicit `widget_info` label (e.g. "Remove"). Rendering harnesses install the icon font
-  with `.with_context_setup(egui_agent_chat::icons::install)` — it must run before the
+  with `.with_context_setup(egui_agent_chat::ChatPanel::setup)` — it must run before the
   harness's first frame, which `build_ui_state` renders during construction; kittest's
   missing-glyph policy is `Panic`.
 - `tests/turns.rs` runs a fake OpenAI-compatible SSE server (`tests/common/mod.rs` builds the
