@@ -1,5 +1,67 @@
 # Migration
 
+## From 0.7 to 0.8
+
+0.8 takes the icons from the [lucide-icons](https://docs.rs/lucide-icons) crate instead of a
+bundled font, and moves the font's installation to your app.
+
+### 1. Install the icon font once at startup
+
+The panel no longer installs the font on its first frame. Call `install` once when your app
+starts, e.g. as the first line of eframe's creation closure:
+
+```rust
+egui_agent_chat::icons::install(&cc.egui_ctx);
+```
+
+It is a no-op with the `icons` feature off, and adding the font twice is harmless. Without
+the call, the icons render as tofu boxes. In `egui_kittest` harnesses, install it with
+`.with_context_setup(egui_agent_chat::icons::install)` on the builder: it must run before the
+harness's first frame, which `build_ui_state` renders during construction.
+
+### 2. Use `lucide_icons::Icon` instead of the constants
+
+The `&str` constants in `egui_agent_chat::icons` (`SEND`, `BOT`, ...) are removed. Depend on
+`lucide-icons = "1.92"` yourself and mix the glyph into text with `char::from`:
+
+```rust
+// 0.7
+format!("{} Send", egui_agent_chat::icons::SEND)
+// 0.8
+use lucide_icons::Icon;
+format!("{} Send", char::from(Icon::Send))
+```
+
+The old constants were glyphs, so `format!("{SEND} Send")` worked; `Display` for `Icon`
+prints the icon's *name*, not its glyph, so go through `char::from`. The mapping:
+
+| 0.7 constant     | 0.8 variant            |
+| ---------------- | ---------------------- |
+| `BOT`            | `Icon::Bot`            |
+| `BRAIN`          | `Icon::Brain`          |
+| `CIRCLE_HELP`    | `Icon::CircleHelp`     |
+| `CHECK`          | `Icon::Check`          |
+| `HOURGLASS`      | `Icon::Hourglass`      |
+| `IMAGE`          | `Icon::Image`          |
+| `IMAGE_PLUS`     | `Icon::ImagePlus`      |
+| `MAXIMIZE`       | `Icon::Maximize`       |
+| `PAPERCLIP`      | `Icon::Paperclip`      |
+| `SEND`           | `Icon::Send`           |
+| `SQUARE`         | `Icon::Square`         |
+| `TRIANGLE_ALERT` | `Icon::TriangleAlert`  |
+| `USER`           | `Icon::User`           |
+| `WRENCH`         | `Icon::Wrench`         |
+| `X`              | `Icon::X`              |
+
+### 3. The new `icons` feature (optional)
+
+`icons` is on by default. With it off, the widget draws plain text instead of icons and
+`lucide-icons` is not compiled into your app at all:
+
+```toml
+egui-agent-chat = { version = "0.8", default-features = false, features = ["tokio"] }
+```
+
 ## From 0.6 to 0.7
 
 0.7 needs agentai 0.7.5 or later, which keeps the final answer's reasoning, signed thinking

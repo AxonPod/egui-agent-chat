@@ -24,6 +24,10 @@ agents. Drop it into your app, show your agent's runs in it, and get:
 
 ## Upgrading
 
+0.8 removes the `icons` constants and moves the icon font installation to the host: call
+`egui_agent_chat::icons::install(ctx)` once at startup. See [MIGRATION.md](MIGRATION.md)
+("From 0.7 to 0.8").
+
 0.7 needs agentai 0.7.5 and removes `with_final_reasoning`: in your own loop, add
 `result.new_messages` to the history as they are, since they already hold the final answer's
 reasoning.
@@ -334,5 +338,7 @@ cargo test --test agent --features smol -- --ignored
 Licensed under either of
 [Apache License, Version 2.0](https://github.com/AxonPod/egui-agent-chat/blob/master/LICENSE-APACHE)
 or [MIT license](https://github.com/AxonPod/egui-agent-chat/blob/master/LICENSE-MIT) at your
-option. The bundled [Lucide](https://lucide.dev) icon font is under the
-[ISC license](https://github.com/AxonPod/egui-agent-chat/blob/master/assets/lucide/LICENSE).
+option. The chat's icons come from the
+[lucide-icons](https://docs.rs/lucide-icons) crate (MIT AND ISC), an optional dependency
+behind the `icons` feature (on by default); with the feature off no icon font is bundled
+at all.
