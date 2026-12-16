@@ -15,6 +15,9 @@ See `MIGRATION.md` for how to port code from 0.7.
 
 - New feature `icons` (on by default): with it off, no icons are drawn and `lucide-icons`
   is not compiled into the app.
+- Updated to egui 0.38 (`egui`, `eframe`, `egui_extras`, `egui_kittest`),
+  `egui_commonmark` 0.27, `rfd` 0.18, `muda` 0.22, and the rest of the dependency tree
+  to its latest compatible versions.
 
 ## 0.7.0
 
