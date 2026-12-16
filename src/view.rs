@@ -29,6 +29,34 @@ pub struct Caches {
     /// The input's hint, with the send shortcut it was built for; it is rebuilt only when
     /// the shortcut changes.
     pub hint: Option<(SendShortcut, String)>,
+    /// What each drawn user bubble computed from its text, keyed by whether it is in the
+    /// history or the running turn and by the bubble's index in that list. An entry is
+    /// remeasured when its message's text changed, and `set_history` clears them all. The
+    /// widths are measured with the font and style of that moment: changing the theme or
+    /// the fonts mid-session shows until the history is reloaded.
+    pub bubbles: HashMap<(bool, usize), UserBubble>,
+}
+
+/// What a user bubble computed once from its message's text: its context blocks, its text
+/// with hard breaks and the width of its longest line.
+#[derive(Debug, Default)]
+pub struct UserBubble {
+    /// The group's text parts joined with `'\0'`; the entry is remeasured when the message
+    /// changed.
+    source: String,
+    /// One entry per text part of the message.
+    parts: Vec<PartBubble>,
+    /// The width of the longest line without wrapping.
+    width: f32,
+}
+
+/// One text part of a user bubble: what it shows instead of its context blocks.
+#[derive(Debug, Default)]
+struct PartBubble {
+    /// The visible context blocks, (title, body), in order.
+    contexts: Vec<(String, String)>,
+    /// The text after the context blocks, with hard breaks; empty when nothing is left.
+    text: String,
 }
 
 /// The hint shown in the empty input, cached in `cache` per send shortcut, so
@@ -243,6 +271,7 @@ fn messages(
             &marks.notes,
             forms,
             false,
+            false,
         );
     });
     if let Some(turn) = turn {
@@ -256,6 +285,7 @@ fn messages(
                 &marks.failed_tools,
                 &no_notes,
                 forms,
+                true,
                 true,
             );
         });
@@ -316,7 +346,9 @@ fn tool_result<'a>(messages: &[&'a Message], call_id: &str) -> Option<&'a ToolRe
 }
 
 /// `running` adds a spinner to the last bubble, and an empty agent bubble if the agent has
-/// not answered yet.
+/// not answered yet. `turn` says the list is the running turn, so its bubbles do not share
+/// cache keys with the history's.
+#[allow(clippy::too_many_arguments)]
 fn show_messages(
     ui: &mut Ui,
     cache: &mut Caches,
@@ -325,6 +357,7 @@ fn show_messages(
     notes: &HashMap<usize, Note>,
     forms: &mut Forms,
     running: bool,
+    turn: bool,
 ) {
     let mut groups = groups(messages);
     if running && groups.last().is_none_or(|g| g.speaker != Speaker::Agent) {
@@ -344,7 +377,7 @@ fn show_messages(
         ui.add_space(GROUP_SPACING);
         ui.push_id(i, |ui| {
             match group.speaker {
-                Speaker::User if bubble => show_user(ui, cache, group),
+                Speaker::User if bubble => show_user(ui, cache, (turn, i), group),
                 Speaker::User => {}
                 Speaker::Agent => {
                     show_agent(ui, cache, group, failed_tools, forms, running && i == last)
@@ -393,13 +426,27 @@ fn user_is_visible(group: &Group) -> bool {
 }
 
 /// The user's message: a bubble in the accent color, on the right.
-fn show_user(ui: &mut Ui, cache: &mut Caches, group: &Group) {
+fn show_user(ui: &mut Ui, cache: &mut Caches, key: (bool, usize), group: &Group) {
     let fill = ui.visuals().selection.bg_fill;
     let margin = Margin::symmetric(12, 8);
     let max_width = ui.available_width() * 0.8 - margin.sum().x;
     let parts = || group.messages.iter().flat_map(|m| &m.parts);
     let has_media = parts().any(|part| matches!(part, Part::Media(_)));
-    let mut width = user_text_width(ui, group);
+    // Split the caches, so the measured bubble can be read while the markdown and the media
+    // of the frame are drawn
+    let Caches {
+        markdown,
+        media: media_cache,
+        bubbles,
+        ..
+    } = cache;
+    let bubble = match bubbles.get(&key) {
+        Some(bubble) if bubble.source == UserBubble::source_of(group) => bubble,
+        _ => bubbles
+            .entry(key)
+            .or_insert_with(|| UserBubble::measure(ui, group)),
+    };
+    let mut width = bubble.width;
     if has_media {
         width = width.max(MESSAGE_IMAGE_SIZE.x);
     }
@@ -420,14 +467,12 @@ fn show_user(ui: &mut Ui, cache: &mut Caches, group: &Group) {
                                 Part::Media(media) => Some(media),
                                 _ => None,
                             }) {
-                                show_media(ui, &mut cache.media, media);
+                                show_media(ui, media_cache, media);
                             }
                         });
                     }
-                    for (i, part) in parts().enumerate() {
-                        if let Part::Text(text) = part {
-                            ui.push_id(i, |ui| show_user_text(ui, cache, text));
-                        }
+                    for (i, part) in bubble.parts.iter().enumerate() {
+                        ui.push_id(i, |ui| show_user_text(ui, markdown, part));
                     }
                 });
             });
@@ -455,44 +500,81 @@ fn show_media(ui: &mut Ui, cache: &mut MediaCache, media: &Media) {
     }
 }
 
-/// The width of the user's text without wrapping, so short messages get small bubbles. It is
-/// measured on the Markdown source, code blocks in the monospace font. Context blocks take all
-/// the width.
-fn user_text_width(ui: &Ui, group: &Group) -> f32 {
-    let measure = |line: &str, style: TextStyle| {
-        egui::WidgetText::from(line)
-            .into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, style)
-            .size()
-            .x
-    };
-    // Room for the frame and the copy button of code blocks
-    const CODE_BLOCK_PADDING: f32 = 48.0;
-    // Room for the background of inline code
-    const CODE_PADDING: f32 = 16.0;
-    let mut width: f32 = 0.0;
-    for part in group.messages.iter().flat_map(|m| &m.parts) {
-        let Part::Text(text) = part else { continue };
-        let (contexts, rest) = split_context(text);
-        if contexts.iter().any(|c| !c.hidden) {
-            return f32::INFINITY;
-        }
-        let mut in_code = false;
-        for line in rest.lines() {
-            if line.trim_start().starts_with("```") {
-                in_code = !in_code;
-            } else if in_code {
-                width = width.max(measure(line, TextStyle::Monospace) + CODE_BLOCK_PADDING);
+impl UserBubble {
+    /// Computes what the bubble shows and how wide it is, once: the context blocks and the
+    /// hard breaks of the drawing, and the width of the user's text without wrapping, so
+    /// short messages get small bubbles. The width is measured on the Markdown source, code
+    /// blocks in the monospace font; context blocks take all the width.
+    fn measure(ui: &Ui, group: &Group) -> Self {
+        let measure = |line: &str, style: TextStyle| {
+            egui::WidgetText::from(line)
+                .into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, style)
+                .size()
+                .x
+        };
+        // Room for the frame and the copy button of code blocks
+        const CODE_BLOCK_PADDING: f32 = 48.0;
+        // Room for the background of inline code
+        const CODE_PADDING: f32 = 16.0;
+        let mut bubble = Self::default();
+        let mut width: f32 = 0.0;
+        for part in group.messages.iter().flat_map(|m| &m.parts) {
+            let Part::Text(text) = part else { continue };
+            if !bubble.source.is_empty() {
+                bubble.source.push('\0');
+            }
+            bubble.source.push_str(text);
+            let (contexts, rest) = split_context(text);
+            let contexts: Vec<_> = contexts
+                .iter()
+                .filter(|c| !c.hidden)
+                .map(|c| (c.title.to_owned(), c.body.to_owned()))
+                .collect();
+            if contexts.is_empty() {
+                let mut in_code = false;
+                for line in rest.lines() {
+                    if line.trim_start().starts_with("```") {
+                        in_code = !in_code;
+                    } else if in_code {
+                        width = width.max(measure(line, TextStyle::Monospace) + CODE_BLOCK_PADDING);
+                    } else {
+                        let padding = if line.contains('`') {
+                            CODE_PADDING
+                        } else {
+                            0.0
+                        };
+                        width = width.max(measure(line, TextStyle::Body) + padding);
+                    }
+                }
             } else {
-                let padding = if line.contains('`') {
-                    CODE_PADDING
+                width = f32::INFINITY;
+            }
+            bubble.parts.push(PartBubble {
+                contexts,
+                text: if rest.is_empty() {
+                    String::new()
                 } else {
-                    0.0
-                };
-                width = width.max(measure(line, TextStyle::Body) + padding);
+                    hard_line_breaks(&rest)
+                },
+            });
+        }
+        bubble.width = width;
+        bubble
+    }
+
+    /// The group's text parts joined: the identity of what [`measure`](Self::measure) saw.
+    fn source_of(group: &Group) -> String {
+        let mut source = String::new();
+        for part in group.messages.iter().flat_map(|m| &m.parts) {
+            if let Part::Text(text) = part {
+                if !source.is_empty() {
+                    source.push('\0');
+                }
+                source.push_str(text);
             }
         }
+        source
     }
-    width
 }
 
 /// The agent's answer, on the background: its reasoning, tool calls and text, in order.
@@ -553,23 +635,21 @@ fn show_agent(
 }
 
 /// The user's text, plain, after its context blocks that are not hidden.
-fn show_user_text(ui: &mut Ui, cache: &mut Caches, text: &str) {
-    let (contexts, rest) = split_context(text);
-    for (i, context) in contexts.iter().enumerate().filter(|(_, c)| !c.hidden) {
+fn show_user_text(ui: &mut Ui, markdown: &mut CommonMarkCache, part: &PartBubble) {
+    for (i, (title, body)) in part.contexts.iter().enumerate() {
         #[cfg(feature = "icons")]
-        let title =
-            RichText::new(format!("{} {}", char::from(Icon::Paperclip), context.title)).weak();
+        let title = RichText::new(format!("{} {}", char::from(Icon::Paperclip), title)).weak();
         #[cfg(not(feature = "icons"))]
-        let title = RichText::new(context.title).weak();
+        let title = RichText::new(title.as_str()).weak();
         egui::CollapsingHeader::new(title)
             .id_salt(("context", i))
             .default_open(false)
             .show(ui, |ui| {
-                CommonMarkViewer::new().show(ui, &mut cache.markdown, context.body);
+                CommonMarkViewer::new().show(ui, markdown, body);
             });
     }
-    if !rest.is_empty() {
-        CommonMarkViewer::new().show(ui, &mut cache.markdown, &hard_line_breaks(&rest));
+    if !part.text.is_empty() {
+        CommonMarkViewer::new().show(ui, markdown, &part.text);
     }
 }
 

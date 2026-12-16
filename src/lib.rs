@@ -481,6 +481,7 @@ impl ChatPanel {
         self.marks = SessionMarks::default();
         self.composer = Composer::default();
         self.history = history;
+        self.cache.bubbles.clear();
     }
 
     /// Replaces the text in the input, e.g. to suggest a message.
