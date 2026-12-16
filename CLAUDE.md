@@ -12,6 +12,7 @@ User-facing docs live in three places that must stay in sync with the API: the c
 ```sh
 cargo clippy --all-targets                                   # lint (CI uses RUSTFLAGS="-D warnings")
 cargo clippy --all-targets --no-default-features --features smol
+cargo clippy --all-targets --no-default-features --features tokio   # lint without the `icons` feature
 cargo check --lib --no-default-features                       # the lib must build with no runtime feature
 cargo fmt --check
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --features smol
@@ -25,10 +26,11 @@ cargo run --example chat --no-default-features --features smol
 ```
 
 CI (`.github/workflows/ci.yml`) runs clippy and `cargo test --all-targets` on Linux, macOS and
-Windows for the features `tokio` and `smol`. Doctests and the build without any runtime feature
-run only in the docs job. Code that runs only on some platforms (e.g. the example's macOS
-`muda` menu) must not leave dead code elsewhere, or `-D warnings` fails CI on the other OSes.
-Prefer `if cfg!(...)` over `#[cfg]` so the code compiles everywhere.
+Windows for the features `tokio`, `tokio-no-icons` (`--no-default-features --features tokio`)
+and `smol`. Doctests and the build without any runtime feature run only in the docs job. Code
+that runs only on some platforms (e.g. the example's macOS `muda` menu) must not leave dead
+code elsewhere, or `-D warnings` fails CI on the other OSes. Prefer `if cfg!(...)` over
+`#[cfg]` so the code compiles everywhere.
 
 Live tests and the example read `AGENTAI_MODEL` (and the provider's variables) from the
 environment or `.env`. Variables already set in the shell win over `.env`.
@@ -99,8 +101,11 @@ documented only here, not in `README.md`, which is for users of the crate.
 - **Input keys (`src/shortcut.rs`)**: egui's `consume_shortcut`/`consume_key` ignore Shift when the
   shortcut has none. `SendShortcut::consume` therefore checks Shift itself, so Shift+Enter can
   still add a line. The shortcut is consumed before the `TextEdit` sees it.
-- **Icons**: the Lucide font (`assets/lucide`) is added as the lowest-priority fallback font and
-  installed on the first frame. The constants in `src/icons.rs` are characters of that font.
+- **Icons**: the icons come from the `lucide-icons` crate, behind the `icons` feature (on by
+  default); with it off the crate is not compiled and the widget draws plain text. Call sites
+  use `lucide_icons::Icon` with `char::from` in `#[cfg(feature = "icons")]` branches and plain
+  text otherwise — no helpers. The host installs the font once at startup with
+  `icons::install(ctx)`; the panel does not install anything.
 
 ## Tests
 
@@ -108,7 +113,10 @@ documented only here, not in `README.md`, which is for users of the crate.
   widgets, attachments. No agent: a test `Host` answers `Send` with `sink.turn_started` and
   `Stop` with `turn_stopped`, so a sent message stays running (it shows after one more frame,
   `send_steps`). Query widgets by their accessibility labels; icon-only buttons need an
-  explicit `widget_info` label (e.g. "Remove").
+  explicit `widget_info` label (e.g. "Remove"). Rendering harnesses install the icon font
+  with `.with_context_setup(egui_agent_chat::icons::install)` — it must run before the
+  harness's first frame, which `build_ui_state` renders during construction; kittest's
+  missing-glyph policy is `Panic`.
 - `tests/turns.rs` runs a fake OpenAI-compatible SSE server (`tests/common/mod.rs` builds the
   agent with `Agent::from_client`). It streams text, calls a tool, or answers with an HTTP
   error, one `Reply` per request in order. It builds the `genai::Client` by hand, so it calls

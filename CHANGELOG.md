@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+See `MIGRATION.md` for how to port code from 0.7.
+
+- Icons come from the `lucide-icons` crate; the constants in `egui_agent_chat::icons`
+  (`SEND`, `BOT`, ...) are removed. Use `lucide_icons::Icon` and `char::from`.
+- The panel no longer installs the icon font. Call `egui_agent_chat::icons::install(ctx)`
+  once at startup.
+
+### Other changes
+
+- New feature `icons` (on by default): with it off, no icons are drawn and `lucide-icons`
+  is not compiled into the app.
+
 ## 0.7.0
 
 ### Breaking changes

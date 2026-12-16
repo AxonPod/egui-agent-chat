@@ -47,7 +47,7 @@ Key facts for integrating:
 ```toml
 [dependencies]
 agentai = "0.7.5"
-egui-agent-chat = "0.7"          # features `tokio` and `driver` are on by default
+egui-agent-chat = "0.7"          # features `tokio`, `driver` and `icons` are on by default
 egui = "0.37"
 eframe = "0.37"                  # or any other egui integration
 tokio = { version = "1", features = ["rt-multi-thread"] }
@@ -367,13 +367,13 @@ trait (feature `driver`). Stopping doesn't depend on the runtime: a stopped task
 The toolbar below the input has Send/Stop on the right. Its left side is yours:
 
 ```rust
-use egui_agent_chat::icons;
+use lucide_icons::Icon; // add lucide-icons = "1.92" to your Cargo.toml
 
 chat.ui_with_toolbar(ui, |toolbar| {
     // `toolbar` dereferences to the egui::Ui of the left side (laid out left to right)
     // An image button, only usable when the model reads images
     let images = toolbar.capabilities().images;
-    let image_button = egui::Button::new(format!("{} Image", icons::IMAGE_PLUS));
+    let image_button = egui::Button::new(format!("{} Image", char::from(Icon::ImagePlus)));
     if toolbar.add_enabled(images, image_button).clicked()
         && let Some(path) = rfd::FileDialog::new().add_filter("PNG", &["png"]).pick_file() // any picker
         && let Ok(bytes) = std::fs::read(&path)
@@ -404,9 +404,19 @@ chat.ui_with_toolbar(ui, |toolbar| {
 
 ## Icons
 
-`egui_agent_chat::icons` holds the Lucide icon font that the widget uses. It installs itself
-on the first frame. To use the icons elsewhere earlier, call `icons::install(ctx)`, then mix
-the constants into text: `format!("{} Send", icons::SEND)`.
+The widget's icons are the Lucide icons from the [`lucide-icons`](https://docs.rs/lucide-icons)
+crate, behind the `icons` feature (on by default). With the feature off the widget draws no
+icons and `lucide-icons` is not in your dependency graph at all.
+
+The host installs the icon font once at startup:
+
+```rust
+egui_agent_chat::icons::install(ctx); // e.g. in eframe's creation closure; a no-op with the feature off
+```
+
+To draw the same icons in your own widgets, depend on `lucide-icons` and mix the glyph into
+text: `format!("{} Send", char::from(Icon::Send))`. Note that `Display` for `Icon` prints the
+icon's name, not its glyph.
 
 ## Input behavior
 
