@@ -440,12 +440,14 @@ fn show_user(ui: &mut Ui, cache: &mut Caches, key: (bool, usize), group: &Group)
         bubbles,
         ..
     } = cache;
-    let bubble = match bubbles.get(&key) {
-        Some(bubble) if bubble.source == UserBubble::source_of(group) => bubble,
-        _ => bubbles
-            .entry(key)
-            .or_insert_with(|| UserBubble::measure(ui, group)),
-    };
+    // or_insert would keep a stale entry whose message changed, so replace it
+    if bubbles
+        .get(&key)
+        .is_none_or(|bubble| bubble.source != UserBubble::source_of(group))
+    {
+        bubbles.insert(key, UserBubble::measure(ui, group));
+    }
+    let bubble = &bubbles[&key];
     let mut width = bubble.width;
     if has_media {
         width = width.max(MESSAGE_IMAGE_SIZE.x);
