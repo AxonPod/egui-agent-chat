@@ -257,8 +257,9 @@ fn a_reply_cut_while_thinking_stays() {
     assert_eq!(driver.history().len(), 4);
     let second = &bodies.lock().unwrap()[1];
     assert!(second.contains("Think hard"), "{second}");
-    // Providers refuse an assistant message with nothing but unsigned reasoning
-    assert!(!second.contains("Let me think"), "{second}");
+    // The crate does not filter the history: the reasoning-only message goes back as it
+    // is; dropping it is agentai's job
+    assert!(second.contains("Let me think"), "{second}");
 }
 
 #[test]

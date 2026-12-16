@@ -71,21 +71,19 @@
 //!
 //! Without the driver, run the agent yourself. [`ChatSink`] is an agentai
 //! [`EventListener`](agentai::listener::EventListener): give a clone to `listen`, and tell it
-//! what agentai's events do not carry, i.e. that a turn started, failed or was stopped.
-//! [`sendable`] drops what providers refuse from the history going in:
+//! what agentai's events do not carry, i.e. that a turn started, failed or was stopped:
 //!
 //! ```no_run
 //! use agentai::{Agent, Message, Prompt};
-//! use egui_agent_chat::{ChatSink, sendable};
+//! use egui_agent_chat::ChatSink;
 //!
 //! /// One turn; returns the messages to add to `history`.
 //! async fn turn(agent: &Agent, history: &[Message], prompt: Prompt, sink: ChatSink) -> Vec<Message> {
 //!     sink.turn_started(&prompt);
-//!     let history = sendable(history);
 //!     let run = async {
 //!         agent
 //!             .run_stream::<String>(prompt)
-//!             .with_history(&history)
+//!             .with_history(history)
 //!             .await?
 //!             .listen(sink.clone())
 //!             .await
@@ -203,7 +201,6 @@ mod capabilities;
 mod context;
 #[cfg(feature = "driver")]
 mod driver;
-mod history;
 mod media;
 mod question;
 mod shortcut;
@@ -218,7 +215,6 @@ pub use capabilities::ModelCapabilities;
 pub use context::{ContextBlock, context_block, context_block_hidden, split_context};
 #[cfg(feature = "driver")]
 pub use driver::Driver;
-pub use history::sendable;
 pub use question::{Answer, Choice, Question, QuestionLayout};
 pub use shortcut::SendShortcut;
 pub use sink::ChatSink;
