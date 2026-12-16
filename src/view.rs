@@ -3,7 +3,7 @@
 use crate::context::{is_visible, split_context};
 use crate::media::MediaCache;
 use crate::question::Forms;
-use crate::{Composer, InputSettings, Note, SessionMarks, Toolbar, Turn};
+use crate::{Composer, InputSettings, Note, SendShortcut, SessionMarks, Toolbar, Turn};
 use agentai::{Media, Message, Part, Prompt, Role, ToolCall, ToolResponse};
 use egui::{
     Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, ScrollArea, TextEdit, TextStyle,
@@ -26,6 +26,18 @@ pub enum InputAction {
 pub struct Caches {
     pub markdown: CommonMarkCache,
     pub media: MediaCache,
+    /// The input's hint, with the send shortcut it was built for; it is rebuilt only when
+    /// the shortcut changes.
+    pub hint: Option<(SendShortcut, String)>,
+}
+
+/// The hint shown in the empty input, cached in `cache` per send shortcut, so
+/// `format_shortcut` runs only when the shortcut changes.
+pub(crate) fn hint(cache: &mut Caches, shortcut: SendShortcut, ctx: &egui::Context) -> String {
+    if cache.hint.as_ref().is_none_or(|(s, _)| *s != shortcut) {
+        cache.hint = Some((shortcut, shortcut.hint(ctx)));
+    }
+    cache.hint.as_ref().expect("just set").1.clone()
 }
 
 /// Space between the chat and the edges of its `Ui`.
@@ -90,7 +102,7 @@ pub fn input(
                         TextEdit::multiline(&mut composer.text)
                             .id(id)
                             .desired_rows(3)
-                            .hint_text(settings.send_shortcut.hint(ui.ctx()))
+                            .hint_text(hint(cache, settings.send_shortcut, ui.ctx()))
                             .desired_width(f32::INFINITY),
                     );
                 });
@@ -780,5 +792,16 @@ mod tests {
         let result = tool_result(&groups[1].messages, "c1").and_then(ToolResponse::text);
         assert_eq!(result.as_deref(), Some("saved /a.png"));
         assert_eq!(tool_result(&groups[1].messages, "c2"), None);
+    }
+
+    #[test]
+    fn hint_is_cached_until_the_shortcut_changes() {
+        let ctx = egui::Context::default();
+        let mut cache = Caches::default();
+        let first = hint(&mut cache, SendShortcut::Enter, &ctx);
+        let again = hint(&mut cache, SendShortcut::Enter, &ctx);
+        assert_eq!(first, again);
+        let other = hint(&mut cache, SendShortcut::ShiftEnter, &ctx);
+        assert_ne!(first, other);
     }
 }
