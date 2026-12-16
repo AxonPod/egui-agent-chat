@@ -21,6 +21,7 @@ jobs:
                 os: [ubuntu-latest, macos-latest, windows-latest]
                 features:
                     - { name: tokio, args: "" }
+                    - { name: tokio-no-icons, args: "--no-default-features --features tokio" }
                     - {
                           name: smol,
                           args: "--no-default-features --features smol",
