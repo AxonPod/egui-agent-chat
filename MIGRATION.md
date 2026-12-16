@@ -6,6 +6,13 @@
 bundled font, moves the font's installation to your app, and drops the `sendable` history fix:
 filtering is agentai's job now.
 
+```toml
+# 0.7
+agentai = "0.7.5"
+# 0.8
+agentai = "0.7.6"
+```
+
 ### 1. Install the icon font once at startup
 
 The panel no longer installs the font on its first frame. Call `setup` once when your app
@@ -94,8 +101,9 @@ agent.run_stream::<String>(prompt).with_history(&history_in).await?
 agent.run_stream::<String>(prompt).with_history(history).await?
 ```
 
-The `Driver` sends its history as it is too. This needs the agentai release that drops
-interrupted reasoning-only messages itself.
+The `Driver` sends its history as it is too. This needs agentai 0.7.6 or later: it leaves
+out of the request the thinking Claude models would reject, while your history keeps
+everything.
 
 ## From 0.6 to 0.7
 

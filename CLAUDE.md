@@ -70,8 +70,9 @@ documented only here, not in `README.md`, which is for users of the crate.
   finish is safe; a listener of a turn that is no longer current ends its run. No public item
   outside this feature names `Agent`.
 - **History**: the crate does not filter history — dropping assistant messages that hold only
-  reasoning (a turn stopped while thinking) is agentai's job, in the release that fixes
-  interrupted reasoning. The panel and the driver save and send histories as they are.
+  reasoning (a turn stopped while thinking) is agentai's job: 0.7.6 and later leave the
+  thinking Claude models would reject out of the request. The panel and the driver save and
+  send histories as they are.
 - **Ending a turn early (`ChatPanel::keep`, `sink::kept_messages`)**: on `turn_stopped`,
   `turn_failed` or a new `turn_started`, the turn always goes into the history as it is (the
   prompt, reasoning, text, answered tool calls), in the panel and in the driver; the history

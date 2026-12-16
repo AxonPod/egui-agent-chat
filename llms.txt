@@ -46,7 +46,7 @@ Key facts for integrating:
 
 ```toml
 [dependencies]
-agentai = "0.7.5"
+agentai = "0.7.6"
 egui-agent-chat = "0.7"          # features `tokio`, `driver` and `icons` are on by default
 egui = "0.38"
 eframe = "0.38"                  # or any other egui integration
@@ -188,7 +188,9 @@ with `set_history`.
 ## Your own loop
 
 Without the driver, run the agent wherever you like. Add `result.new_messages` to the
-history as they are: they hold the final answer's reasoning (agentai 0.7.5 and later).
+history as they are: they hold the final answer's reasoning. agentai 0.7.6 or later leaves
+out of the request the thinking Claude models would reject, so a history with a turn
+stopped while thinking is sent as it is.
 
 ```rust
 sink.turn_started(&prompt);
