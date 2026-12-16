@@ -1,7 +1,6 @@
 //! Drawing of the chat, straight from agentai messages.
 
 use crate::context::{is_visible, split_context};
-use crate::icons;
 use crate::media::MediaCache;
 use crate::question::Forms;
 use crate::{Composer, InputSettings, Note, SessionMarks, Toolbar, Turn};
@@ -11,6 +10,8 @@ use egui::{
     Ui,
 };
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
+#[cfg(feature = "icons")]
+use lucide_icons::Icon;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -64,10 +65,19 @@ pub fn input(
             // Taken before the text field, which would add a line
             let mut send = focused && ui.input_mut(|i| settings.send_shortcut.consume(i));
             if settings.capabilities.images && ui.input(|i| !i.raw.hovered_files.is_empty()) {
-                ui.label(RichText::new(format!("{} Drop images to attach", icons::IMAGE)).weak());
+                #[cfg(feature = "icons")]
+                ui.label(
+                    RichText::new(format!("{} Drop images to attach", char::from(Icon::Image)))
+                        .weak(),
+                );
+                #[cfg(not(feature = "icons"))]
+                ui.label(RichText::new("Drop images to attach").weak());
             }
             if let Some(label) = pending_label {
-                ui.label(RichText::new(format!("{} {label}", icons::PAPERCLIP)).weak());
+                #[cfg(feature = "icons")]
+                ui.label(RichText::new(format!("{} {label}", char::from(Icon::Paperclip))).weak());
+                #[cfg(not(feature = "icons"))]
+                ui.label(RichText::new(label).weak());
             }
             attachments(ui, &mut composer.attachments, &mut cache.media);
             ScrollArea::vertical()
@@ -98,11 +108,21 @@ pub fn input(
                     },
                     |ui| {
                         if running {
-                            if ui.button(format!("{} Stop", icons::SQUARE)).clicked() {
+                            #[cfg(feature = "icons")]
+                            let label = format!("{} Stop", char::from(Icon::Square));
+                            #[cfg(not(feature = "icons"))]
+                            let label = "Stop";
+                            if ui.button(label).clicked() {
                                 action = Some(InputAction::Stop);
                             }
-                        } else if ui.button(format!("{} Send", icons::SEND)).clicked() {
-                            send = true;
+                        } else {
+                            #[cfg(feature = "icons")]
+                            let label = format!("{} Send", char::from(Icon::Send));
+                            #[cfg(not(feature = "icons"))]
+                            let label = "Send";
+                            if ui.button(label).clicked() {
+                                send = true;
+                            }
                         }
                     },
                 );
@@ -141,10 +161,18 @@ fn attachments(ui: &mut Ui, attachments: &mut Vec<Media>, cache: &mut MediaCache
                         ui.add(image).on_hover_text(name);
                     }
                     None => {
-                        ui.label(format!("{} {name}", icons::PAPERCLIP));
+                        #[cfg(feature = "icons")]
+                        ui.label(format!("{} {name}", char::from(Icon::Paperclip)));
+                        #[cfg(not(feature = "icons"))]
+                        ui.label(name);
                     }
                 }
-                let button = ui.small_button(icons::X).on_hover_text("Remove");
+                #[cfg(feature = "icons")]
+                let button = ui
+                    .small_button(char::from(Icon::X).to_string())
+                    .on_hover_text("Remove");
+                #[cfg(not(feature = "icons"))]
+                let button = ui.small_button("×").on_hover_text("Remove");
                 // Screen readers say "Remove", not the icon
                 button
                     .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Remove"));
@@ -407,7 +435,10 @@ fn show_media(ui: &mut Ui, cache: &mut MediaCache, media: &Media) {
             ui.add(image).on_hover_text(name);
         }
         None => {
-            ui.label(format!("{} {name}", icons::PAPERCLIP));
+            #[cfg(feature = "icons")]
+            ui.label(format!("{} {name}", char::from(Icon::Paperclip)));
+            #[cfg(not(feature = "icons"))]
+            ui.label(name);
         }
     }
 }
@@ -462,7 +493,10 @@ fn show_agent(
     running: bool,
 ) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{} Agent", icons::BOT)).strong());
+        #[cfg(feature = "icons")]
+        ui.label(RichText::new(format!("{} Agent", char::from(Icon::Bot))).strong());
+        #[cfg(not(feature = "icons"))]
+        ui.label(RichText::new("Agent").strong());
         if running {
             spinner(ui);
         }
@@ -481,11 +515,14 @@ fn show_agent(
                     CommonMarkViewer::new().show(ui, &mut cache.markdown, text);
                 }
                 Part::Reasoning(text) if !text.trim().is_empty() => {
-                    egui::CollapsingHeader::new(
-                        RichText::new(format!("{} Thinking", icons::BRAIN)).weak(),
-                    )
-                    .default_open(false)
-                    .show(ui, |ui| ui.label(RichText::new(text).weak().italics()));
+                    #[cfg(feature = "icons")]
+                    let thinking =
+                        RichText::new(format!("{} Thinking", char::from(Icon::Brain))).weak();
+                    #[cfg(not(feature = "icons"))]
+                    let thinking = RichText::new("Thinking").weak();
+                    egui::CollapsingHeader::new(thinking)
+                        .default_open(false)
+                        .show(ui, |ui| ui.label(RichText::new(text).weak().italics()));
                 }
                 Part::ToolCall(call) => {
                     show_tool(
@@ -507,14 +544,17 @@ fn show_agent(
 fn show_user_text(ui: &mut Ui, cache: &mut Caches, text: &str) {
     let (contexts, rest) = split_context(text);
     for (i, context) in contexts.iter().enumerate().filter(|(_, c)| !c.hidden) {
-        egui::CollapsingHeader::new(
-            RichText::new(format!("{} {}", icons::PAPERCLIP, context.title)).weak(),
-        )
-        .id_salt(("context", i))
-        .default_open(false)
-        .show(ui, |ui| {
-            CommonMarkViewer::new().show(ui, &mut cache.markdown, context.body);
-        });
+        #[cfg(feature = "icons")]
+        let title =
+            RichText::new(format!("{} {}", char::from(Icon::Paperclip), context.title)).weak();
+        #[cfg(not(feature = "icons"))]
+        let title = RichText::new(context.title).weak();
+        egui::CollapsingHeader::new(title)
+            .id_salt(("context", i))
+            .default_open(false)
+            .show(ui, |ui| {
+                CommonMarkViewer::new().show(ui, &mut cache.markdown, context.body);
+            });
     }
     if !rest.is_empty() {
         CommonMarkViewer::new().show(ui, &mut cache.markdown, &hard_line_breaks(&rest));
@@ -564,12 +604,21 @@ fn show_tool(
     is_error: bool,
 ) {
     let result = response.map(|r| r.text().unwrap_or_default());
-    let status = match (&result, is_error) {
-        (None, _) => icons::HOURGLASS,
-        (Some(_), true) => icons::TRIANGLE_ALERT,
-        (Some(_), false) => icons::CHECK,
+    #[cfg(feature = "icons")]
+    let header = {
+        let status = match (&result, is_error) {
+            (None, _) => char::from(Icon::Hourglass),
+            (Some(_), true) => char::from(Icon::TriangleAlert),
+            (Some(_), false) => char::from(Icon::Check),
+        };
+        RichText::new(format!(
+            "{} {} {status}",
+            char::from(Icon::Wrench),
+            call.name
+        ))
     };
-    let header = RichText::new(format!("{} {} {status}", icons::WRENCH, call.name));
+    #[cfg(not(feature = "icons"))]
+    let header = RichText::new(call.name.clone());
     let header = if is_error {
         header.color(ui.visuals().error_fg_color)
     } else {

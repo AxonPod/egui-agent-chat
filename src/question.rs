@@ -1,10 +1,11 @@
 //! Questions the user answers in the chat: a form with the agent's choices.
 
-use crate::icons;
 use crate::view::{Caches, GROUP_SPACING};
 use agentai::Media;
 use egui::{CornerRadius, Frame, Margin, RichText, Stroke, TextEdit, Ui};
 use egui_commonmark::CommonMarkViewer;
+#[cfg(feature = "icons")]
+use lucide_icons::Icon;
 use std::collections::{HashMap, HashSet};
 
 /// A question the user answers in the chat, shown with [`ChatPanel::ask`](crate::ChatPanel::ask).
@@ -342,7 +343,10 @@ fn card<R>(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
 }
 
 fn header(ui: &mut Ui, cache: &mut Caches, question: &Question) {
-    ui.label(RichText::new(format!("{} Question", icons::CIRCLE_HELP)).weak());
+    #[cfg(feature = "icons")]
+    ui.label(RichText::new(format!("{} Question", char::from(Icon::CircleHelp))).weak());
+    #[cfg(not(feature = "icons"))]
+    ui.label(RichText::new("Question").weak());
     CommonMarkViewer::new().show(ui, &mut cache.markdown, &question.text);
 }
 
@@ -500,7 +504,12 @@ fn show_choice(
                 let picture = ui.add(image).on_hover_text(&choice.label);
                 ui.horizontal(|ui| {
                     let marked = mark(ui);
-                    let enlarge = ui.small_button(icons::MAXIMIZE).on_hover_text("Enlarge");
+                    #[cfg(feature = "icons")]
+                    let enlarge = ui
+                        .small_button(char::from(Icon::Maximize).to_string())
+                        .on_hover_text("Enlarge");
+                    #[cfg(not(feature = "icons"))]
+                    let enlarge = ui.small_button("Enlarge").on_hover_text("Enlarge");
                     // Screen readers say "Enlarge", not the icon
                     enlarge.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::Role::Button, true, "Enlarge")
@@ -536,10 +545,16 @@ fn summary(ui: &mut Ui, cache: &mut Caches, question: &Question, answer: &Answer
                         .corner_radius(CornerRadius::same(4));
                     ui.add(image).on_hover_text(&choice.label);
                 }
-                ui.label(format!("{} {}", icons::CHECK, choice.label));
+                #[cfg(feature = "icons")]
+                ui.label(format!("{} {}", char::from(Icon::Check), choice.label));
+                #[cfg(not(feature = "icons"))]
+                ui.label(choice.label.clone());
             }
             if let Some(other) = other {
-                ui.label(format!("{} {other}", icons::CHECK));
+                #[cfg(feature = "icons")]
+                ui.label(format!("{} {other}", char::from(Icon::Check)));
+                #[cfg(not(feature = "icons"))]
+                ui.label(other.clone());
             }
         });
     });

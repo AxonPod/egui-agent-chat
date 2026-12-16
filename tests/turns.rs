@@ -575,7 +575,7 @@ const ASK: Reply = Reply::ToolCall {
 #[test]
 fn a_tool_gets_the_users_answer() {
     let runtime = tokio::runtime::Runtime::new().unwrap();
-    let mut harness = asking_app(vec![ASK, Reply::Finish(&["Blue it is."])], &runtime);
+    let mut harness = asking_app(vec![ASK, Reply::Finish(&["Noted."])], &runtime);
     harness.state_mut().driver.send("Pick a color");
     step_until(&mut harness, |h| h.query_by_label("Blue").is_some());
 
@@ -601,8 +601,7 @@ fn a_tool_gets_the_users_answer() {
     // The answer stays under the call
     harness.run();
     assert!(harness.query_by_label("Submit").is_none());
-    let chosen = format!("{} Blue", egui_agent_chat::icons::CHECK);
-    assert!(harness.query_by_label(&chosen).is_some());
+    assert!(harness.query_by_label_contains("Blue").is_some());
 }
 
 #[test]
