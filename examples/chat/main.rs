@@ -66,6 +66,7 @@ impl ChatApp {
     fn new(cc: &eframe::CreationContext<'_>, agent: Agent) -> Result<Self> {
         // Shows attached images and the pictures that tools name in their results
         egui_extras::install_image_loaders(&cc.egui_ctx);
+        egui_agent_chat::icons::install(&cc.egui_ctx);
         let chat = ChatPanel::new();
         let ctx = cc.egui_ctx.clone();
         let sink = chat.sink(move || ctx.request_repaint());

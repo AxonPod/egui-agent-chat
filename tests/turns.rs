@@ -295,6 +295,7 @@ fn a_failed_turn_is_kept_and_shown() {
     let chat = panel(&mut driver, &ctx);
     let mut harness = Harness::builder()
         .with_size(egui::vec2(400.0, 600.0))
+        .with_context_setup(egui_agent_chat::icons::install)
         .build_ui_state(|ui, chat: &mut ChatPanel| drop(chat.ui(ui)), chat);
 
     driver.send("Hello?");
@@ -366,6 +367,7 @@ fn a_panel_made_after_the_turn_shows_it() {
     chat.set_history(driver.history());
     let harness = Harness::builder()
         .with_size(egui::vec2(400.0, 600.0))
+        .with_context_setup(egui_agent_chat::icons::install)
         .build_ui_state(|ui, chat: &mut ChatPanel| drop(chat.ui(ui)), chat);
     assert!(harness.query_by_label_contains("Hello there.").is_some());
 }
@@ -534,6 +536,7 @@ fn asking_app(
     };
     Harness::builder()
         .with_size(egui::vec2(400.0, 600.0))
+        .with_context_setup(egui_agent_chat::icons::install)
         .build_ui_state(
             |ui, app: &mut AskingApp| {
                 for (question, answer) in app.asked.try_iter() {

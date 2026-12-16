@@ -48,6 +48,7 @@ fn main() -> Result<()> {
         "two_panels",
         options,
         Box::new(move |cc| {
+            egui_agent_chat::icons::install(&cc.egui_ctx);
             let (left, right) = (ChatPanel::new(), ChatPanel::new());
             for panel in [&left, &right] {
                 let ctx = cc.egui_ctx.clone();

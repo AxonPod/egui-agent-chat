@@ -522,7 +522,6 @@ impl ChatPanel {
         ui: &mut egui::Ui,
         add_widgets: impl FnOnce(&mut Toolbar<'_>),
     ) -> Vec<ChatAction> {
-        icons::ensure_installed(ui.ctx());
         self.take_updates();
         self.take_dropped_images(ui.ctx());
         let running = self.is_running();

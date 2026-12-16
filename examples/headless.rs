@@ -55,6 +55,7 @@ fn main() -> Result<()> {
         "headless",
         options,
         Box::new(move |cc| {
+            egui_agent_chat::icons::install(&cc.egui_ctx);
             // The panel shows the conversation so far, then the turns from now on
             let mut chat = ChatPanel::new();
             chat.set_history(driver.history());
