@@ -582,6 +582,19 @@ fn hidden_context_is_not_drawn() {
 }
 
 #[test]
+fn set_history_replaces_the_drawn_user_bubble() {
+    let mut harness =
+        harness(|chat| chat.set_history(vec![agentai::Message::user("first message")]));
+    assert!(harness.query_by_label_contains("first message").is_some());
+    harness
+        .state_mut()
+        .set_history(vec![agentai::Message::user("second message")]);
+    harness.run();
+    assert!(harness.query_by_label_contains("second message").is_some());
+    assert!(harness.query_by_label_contains("first message").is_none());
+}
+
+#[test]
 fn a_long_input_scrolls_within_a_quarter_of_the_chat() {
     let mut harness = harness(|_| {});
     let text = (1..=60).map(|i| format!("line {i}")).collect::<Vec<_>>();
