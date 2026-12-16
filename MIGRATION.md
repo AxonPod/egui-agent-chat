@@ -3,7 +3,8 @@
 ## From 0.7 to 0.8
 
 0.8 takes the icons from the [lucide-icons](https://docs.rs/lucide-icons) crate instead of a
-bundled font, and moves the font's installation to your app.
+bundled font, moves the font's installation to your app, and drops the `sendable` history fix:
+filtering is agentai's job now.
 
 ### 1. Install the icon font once at startup
 
@@ -78,6 +79,23 @@ The only API change the widget needed was `visuals().code_bg_color` becoming
 ```toml
 egui-agent-chat = { version = "0.8", default-features = false, features = ["tokio"] }
 ```
+
+### 5. `sendable` is removed
+
+Dropping assistant messages that hold only reasoning, like a turn stopped while the model was
+thinking, is agentai's job now, not the widget's; `sendable` and its module are gone. Pass
+your history to the agent as it is:
+
+```rust
+// 0.7
+let history_in = egui_agent_chat::sendable(&history);
+agent.run_stream::<String>(prompt).with_history(&history_in).await?
+// 0.8
+agent.run_stream::<String>(prompt).with_history(history).await?
+```
+
+The `Driver` sends its history as it is too. This needs the agentai release that drops
+interrupted reasoning-only messages itself.
 
 ## From 0.6 to 0.7
 

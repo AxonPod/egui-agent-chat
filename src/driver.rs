@@ -1,7 +1,7 @@
 //! A ready-made host loop: runs the agent for the panels' [`ChatAction`]s.
 
 use crate::sink::{Update, kept_messages, record};
-use crate::{ChatAction, ChatSink, Spawn, history};
+use crate::{ChatAction, ChatSink, Spawn};
 use agentai::listener::{EventListener, ListenerError, RunEvent};
 use agentai::prompt::IntoPrompt;
 use agentai::{Agent, Message};
@@ -128,7 +128,7 @@ impl Driver {
         }
         state.last += 1;
         let id = state.last;
-        let history = history::sendable(&state.history);
+        let history = state.history.clone();
         let shown = Message::new(agentai::Role::User, prompt.parts().to_vec());
         state.notify(|| Update::Started(shown.clone()));
 

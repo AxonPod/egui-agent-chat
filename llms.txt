@@ -187,18 +187,13 @@ with `set_history`.
 
 ## Your own loop
 
-Without the driver, run the agent wherever you like. `sendable(&[Message]) -> Vec<Message>` is
-the history without assistant messages that hold only reasoning (from a turn stopped while
-thinking), which providers refuse. Add `result.new_messages` to the history as they are: they
-hold the final answer's reasoning (agentai 0.7.5 and later).
+Without the driver, run the agent wherever you like. Add `result.new_messages` to the
+history as they are: they hold the final answer's reasoning (agentai 0.7.5 and later).
 
 ```rust
-use egui_agent_chat::sendable;
-
 sink.turn_started(&prompt);
-let history_in = sendable(&history);
 let run = async {
-    agent.run_stream::<String>(prompt).with_history(&history_in).await?
+    agent.run_stream::<String>(prompt).with_history(history).await?
         .listen(sink.clone()).await
 };
 match run.await {

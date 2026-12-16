@@ -121,16 +121,12 @@ chat. To save the history, read `driver.history()` when `is_running()` turns fal
 
 Without the driver, run the agent on your runtime and listen with the sink, an agentai
 `EventListener`. Tell it what agentai's events do not carry: `turn_started(&prompt)`,
-`turn_failed(error)`, `turn_stopped()`. `sendable(history)` drops the messages providers
-refuse:
+`turn_failed(error)`, `turn_stopped()`:
 
 ```rust
-use egui_agent_chat::sendable;
-
 sink.turn_started(&prompt);
-let history_in = sendable(&history);
 let run = async {
-    agent.run_stream::<String>(prompt).with_history(&history_in).await?
+    agent.run_stream::<String>(prompt).with_history(history).await?
         .listen(sink.clone()).await
 };
 match run.await {

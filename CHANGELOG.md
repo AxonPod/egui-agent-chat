@@ -10,6 +10,9 @@ See `MIGRATION.md` for how to port code from 0.7.
   (`SEND`, `BOT`, ...) are removed. Use `lucide_icons::Icon` and `char::from`.
 - The panel no longer installs the icon font. Call `egui_agent_chat::ChatPanel::setup(ctx)`
   once at startup; it is the chat's one-time initialization point.
+- `sendable` is removed: dropping assistant messages that hold only reasoning (a turn
+  stopped while thinking) is agentai's job, not the widget's. Requires the agentai release
+  that fixes interrupted reasoning; at release time, raise the `agentai` requirement to it.
 
 ### Other changes
 
