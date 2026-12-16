@@ -1,10 +1,10 @@
 //! [Lucide](https://lucide.dev) icons, from the [`lucide-icons`](https://docs.rs/lucide-icons)
-//! crate, as an icon font. [`ChatPanel`] installs the font itself on its first frame; call
-//! [`install`] to use the icons elsewhere before that.
+//! crate, as an icon font. Call [`install`] once when your app starts; the panel then draws
+//! the icons and you can mix them into your own text:
+//! `format!("{} Send", char::from(lucide_icons::Icon::Send))`.
 //!
 //! With the `icons` feature off, [`install`] does nothing and the widget draws no icons.
 
-use egui::Id;
 #[cfg(feature = "icons")]
 use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
 #[cfg(feature = "icons")]
@@ -12,6 +12,7 @@ use egui::{FontData, FontFamily, FontTweak};
 
 /// Adds the icon font as the last fallback of the proportional and monospace families. It
 /// has to be last: the font also maps the letters (to empty glyphs), which would hide text.
+/// Call it once at startup; adding the font again is a no-op.
 /// Does nothing when the `icons` feature is off.
 pub fn install(ctx: &egui::Context) {
     #[cfg(feature = "icons")]
@@ -35,15 +36,4 @@ pub fn install(ctx: &egui::Context) {
     }
     #[cfg(not(feature = "icons"))]
     let _ = ctx;
-}
-
-/// Installs the font unless it is installed already.
-pub(crate) fn ensure_installed(ctx: &egui::Context) {
-    if !ctx.data(|d| d.get_temp::<bool>(installed_id()).unwrap_or(false)) {
-        install(ctx);
-    }
-}
-
-fn installed_id() -> Id {
-    Id::unique("egui_agent_chat::icons::installed")
 }

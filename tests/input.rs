@@ -68,6 +68,7 @@ fn harness_with_ui(
     };
     let mut harness = Harness::builder()
         .with_size(egui::vec2(400.0, 600.0))
+        .with_context_setup(egui_agent_chat::icons::install)
         .build_ui_state(
             move |ui, host: &mut Host| {
                 let actions = app(ui, &mut host.chat);
@@ -267,6 +268,7 @@ fn an_image_alone_can_be_sent_and_removed() {
 fn two_chats_in_one_frame_have_their_own_input() {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(800.0, 600.0))
+        .with_context_setup(egui_agent_chat::icons::install)
         .build_ui_state(
             |ui, (left, right): &mut (ChatPanel, ChatPanel)| {
                 ui.columns(2, |columns| {
