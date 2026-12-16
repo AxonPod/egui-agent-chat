@@ -48,7 +48,7 @@
 //!         "Chat",
 //!         eframe::NativeOptions::default(),
 //!         Box::new(move |cc| {
-//!             egui_agent_chat::icons::install(&cc.egui_ctx);
+//!             egui_agent_chat::ChatPanel::setup(&cc.egui_ctx);
 //!             let chat = ChatPanel::new();
 //!             let ctx = cc.egui_ctx.clone();
 //!             driver.add_sink(chat.sink(move || ctx.request_repaint()));
@@ -63,9 +63,9 @@
 //! [`Driver::send`] sends a message from code, and [`Driver::history`] is the conversation
 //! whether or not a panel exists.
 //!
-//! The chat's icons come from the [`icons`] module's icon font. Install it once at startup
-//! with [`icons::install`], e.g. next to your image loaders; without it the icons render as
-//! boxes. It does nothing with the `icons` feature off.
+//! The chat's icons come from the Lucide icon font. Install it once at startup with
+//! [`ChatPanel::setup`], e.g. next to your image loaders; without it the icons render as
+//! boxes. `setup` does nothing with the `icons` feature off.
 //!
 //! # Your own loop
 //!
@@ -204,7 +204,6 @@ mod context;
 #[cfg(feature = "driver")]
 mod driver;
 mod history;
-pub mod icons;
 mod media;
 mod question;
 mod shortcut;
@@ -231,6 +230,10 @@ pub use toolbar::Toolbar;
 
 use agentai::prompt::IntoPrompt;
 use agentai::{Media, Message, Part, Prompt};
+#[cfg(feature = "icons")]
+use egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
+#[cfg(feature = "icons")]
+use egui::{FontData, FontFamily, FontTweak};
 use sink::{Update, kept_messages, record};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -337,6 +340,36 @@ impl Default for ChatPanel {
 }
 
 impl ChatPanel {
+    /// Sets up what the chat needs from egui once, when your app starts, e.g. next to your
+    /// image loaders: the Lucide icon font, as the last fallback of the proportional and
+    /// monospace families — it has to be last, because the font also maps the letters (to
+    /// empty glyphs), which would hide text. Adding the font again is a no-op, so egui
+    /// deduplicates it. Does nothing with the `icons` feature off. Future one-time
+    /// initializations of the chat will go here too.
+    pub fn setup(ctx: &egui::Context) {
+        #[cfg(feature = "icons")]
+        {
+            let family = |family| InsertFontFamily {
+                family,
+                priority: FontPriority::Lowest,
+            };
+            ctx.add_font(FontInsert {
+                name: "lucide".into(),
+                data: FontData::from_static(lucide_icons::LUCIDE_FONT_BYTES).tweak(FontTweak {
+                    // The icons sit a little high next to text
+                    y_offset_factor: 0.07,
+                    ..Default::default()
+                }),
+                families: vec![
+                    family(FontFamily::Proportional),
+                    family(FontFamily::Monospace),
+                ],
+            });
+        }
+        #[cfg(not(feature = "icons"))]
+        let _ = ctx;
+    }
+
     /// Creates an empty chat. Give it a history with [`set_history`](Self::set_history) and a
     /// run to show through a [`sink`](Self::sink).
     pub fn new() -> Self {

@@ -25,7 +25,7 @@ agents. Drop it into your app, show your agent's runs in it, and get:
 ## Upgrading
 
 0.8 removes the `icons` constants and moves the icon font installation to the host: call
-`egui_agent_chat::icons::install(ctx)` once at startup. See [MIGRATION.md](MIGRATION.md)
+`egui_agent_chat::ChatPanel::setup(ctx)` once at startup. See [MIGRATION.md](MIGRATION.md)
 ("From 0.7 to 0.8").
 
 0.7 needs agentai 0.7.5 and removes `with_final_reasoning`: in your own loop, add
