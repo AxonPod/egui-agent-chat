@@ -595,6 +595,26 @@ fn set_history_replaces_the_drawn_user_bubble() {
 }
 
 #[test]
+fn each_turn_draws_its_own_user_bubble() {
+    let mut harness = harness(|_| {});
+    harness.event(Event::Text("alpha".into()));
+    harness.key_press(Key::Enter);
+    send_steps(&mut harness);
+    harness.state_mut().stop();
+    harness.run();
+    assert!(harness.query_by_label_contains("alpha").is_some());
+
+    // The second turn's prompt lands on the same cache key as the first one's
+    harness.event(Event::Text("beta".into()));
+    harness.key_press(Key::Enter);
+    send_steps(&mut harness);
+    assert!(
+        harness.query_by_label_contains("beta").is_some(),
+        "the second turn drew the first turn's user bubble"
+    );
+}
+
+#[test]
 fn a_long_input_scrolls_within_a_quarter_of_the_chat() {
     let mut harness = harness(|_| {});
     let text = (1..=60).map(|i| format!("line {i}")).collect::<Vec<_>>();
