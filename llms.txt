@@ -47,7 +47,7 @@ Key facts for integrating:
 ```toml
 [dependencies]
 agentai = "0.7.6"
-egui-agent-chat = "0.7"          # features `tokio`, `driver` and `icons` are on by default
+egui-agent-chat = "0.8"          # features `tokio`, `driver` and `icons` are on by default
 egui = "0.38"
 eframe = "0.38"                  # or any other egui integration
 tokio = { version = "1", features = ["rt-multi-thread"] }

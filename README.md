@@ -50,7 +50,7 @@ for everything that changed.
 ```toml
 [dependencies]
 agentai = "0.7.6"
-egui-agent-chat = "0.7"
+egui-agent-chat = "0.8"
 ```
 
 The agent comes from your own `agentai` dependency; use 0.7, the version this crate uses.
