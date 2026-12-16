@@ -18,7 +18,9 @@ mod menu;
 use agentai::tool::buildin::CurrentDateAndTimeToolBox;
 use agentai::{Agent, Media};
 use anyhow::{Context, Result, anyhow};
-use egui_agent_chat::{ChatPanel, Driver, ModelCapabilities, QuestionLayout, SendShortcut, icons};
+use egui_agent_chat::{ChatPanel, Driver, ModelCapabilities, QuestionLayout, SendShortcut};
+#[cfg(feature = "icons")]
+use lucide_icons::Icon;
 use menu::{AppMenu, Command, Settings};
 
 #[cfg(not(any(feature = "tokio", feature = "smol")))]
@@ -165,11 +167,12 @@ impl eframe::App for ChatApp {
         let actions = self.chat.ui_with_toolbar(ui, |toolbar| {
             // Off for a text-only model, which could not read the image
             let images = toolbar.capabilities().images;
+            #[cfg(feature = "icons")]
+            let image = egui::Button::new(format!("{} Image", char::from(Icon::ImagePlus)));
+            #[cfg(not(feature = "icons"))]
+            let image = egui::Button::new("Image");
             let attach = toolbar
-                .add_enabled(
-                    images,
-                    egui::Button::new(format!("{} Image", icons::IMAGE_PLUS)),
-                )
+                .add_enabled(images, image)
                 .on_hover_text("Attach an image")
                 .on_disabled_hover_text("Turn on Chat → Model Reads Images to send images");
             if attach.clicked()

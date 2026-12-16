@@ -12,10 +12,13 @@ categories = ["gui"]
 exclude = ["docs/", ".github/", ".zed/", "CLAUDE.md"]
 
 [features]
-default = ["tokio"]
+default = ["tokio", "icons"]
 ## `Driver`, which runs the agent for a panel's actions, and the `Spawn` trait it starts turns
 ## with.
 driver = ["dep:futures-util"]
+## Lucide icons in the chat, from the `lucide-icons` crate. Turn off to draw no icons;
+## the crate is then not compiled into your app at all.
+icons = ["dep:lucide-icons"]
 ## Implements `Spawn` for `tokio::runtime::Handle`.
 tokio = ["driver", "dep:tokio"]
 ## Implements `Spawn` for smol's global executor and for `Arc<smol::Executor>`. Tasks run
@@ -31,6 +34,7 @@ egui_commonmark = { version = "0.26", features = [
     "better_syntax_highlighting",
 ] }
 futures-util = { version = "0.3.34", optional = true }
+lucide-icons = { version = "1.92", optional = true }
 serde_json = "1.0.154"
 smol = { version = "2", optional = true }
 tokio = { version = "1", features = ["rt"], optional = true }
