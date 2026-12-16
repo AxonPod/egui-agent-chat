@@ -48,6 +48,7 @@
 //!         "Chat",
 //!         eframe::NativeOptions::default(),
 //!         Box::new(move |cc| {
+//!             egui_agent_chat::icons::install(&cc.egui_ctx);
 //!             let chat = ChatPanel::new();
 //!             let ctx = cc.egui_ctx.clone();
 //!             driver.add_sink(chat.sink(move || ctx.request_repaint()));
@@ -61,6 +62,10 @@
 //! The panel fills the `Ui` it gets; put it in a side panel or a window to share the screen.
 //! [`Driver::send`] sends a message from code, and [`Driver::history`] is the conversation
 //! whether or not a panel exists.
+//!
+//! The chat's icons come from the [`icons`] module's icon font. Install it once at startup
+//! with [`icons::install`], e.g. next to your image loaders; without it the icons render as
+//! boxes. It does nothing with the `icons` feature off.
 //!
 //! # Your own loop
 //!
